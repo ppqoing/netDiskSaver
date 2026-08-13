@@ -1,83 +1,190 @@
-# 网盘快存（Edge 浏览器扩展）
+# 网盘快存
 
-快捷键唤出悬浮保存面板，批量校验百度/夸克/PikPak 网盘分享链接，全部有效后一键转存到自己网盘的 `根目录/日期/资源名` 目录；其他类型链接与提取码、资源密码、来源页面网址追加到本地文件。
+当前版本：`1.0.0`
 
-## 功能
+网盘快存是一款基于 Manifest V3 的 Chromium 浏览器扩展，用于从网页中提取百度网盘、夸克网盘和 PikPak 分享链接，批量校验后转存到自己的网盘，并把链接、提取码、资源密码和来源页面记录到本地文件。
 
-- 页面内快捷键（默认 `Alt+Q`，可配置）唤出/收起保存面板
-- 面板固定在页面右侧中间（`position: fixed`），不随页面滚动移动；收起后缩为「快存」小标签
-- 链接与提取码分栏填写，避免粘贴格式干扰；粘贴含提取码的文本（`?pwd=xxxx` 或「提取码：xxxx」）时自动分离到提取码框，一次粘贴多条链接自动拆行
-- 「提取本页链接」按钮：一键扫描当前页面，自动填充网盘链接与提取码；命中论坛帖子正文区域（Discuz `postmessage_*` / `.t_f`）时只扫描正文且只取可见文本，避开侧栏、广告、隐藏内容干扰，未命中时自动退回整页扫描；超链接为跳转包装（URL 编码 / base64）时自动还原真实网盘地址；提取码按就近行匹配且不会串到相邻链接，重复链接自动去重；页面中的解压码/资源密码顺带填入「资源密码」
-- 自动识别链接类型：百度/夸克/PikPak 走转存流程；其他链接在独立区域粘贴（**不解析，原样保存**），仅写入本地文件
-- 日期目录可在面板中用日期组件快捷选择（默认当天）
-- 「保存到网盘」：先逐条校验，全部有效才转存；转存成功的链接自动写入映射文件
-- 「仅写入本地」：网盘链接写入**映射文件**（含提取码字段），其他链接写入**其他链接文件**（无提取码字段），两个文件相互独立
-- 配置页：录制快捷键、设置保存根目录、账号登录、打开查看本地文件；点击工具栏图标直达配置页
+## 项目介绍
 
-## 安装
+### 支持环境
 
-1. 打开 `edge://extensions/`，开启「开发人员模式」
-2. 点「加载解压缩的扩展」，选择本目录（`netdisk-saver`）
-3. 点击工具栏的扩展图标打开配置页
+- Microsoft Edge
+- Google Chrome
+- 其他支持 Manifest V3 和 File System Access API 的 Chromium 浏览器
 
-## 使用
+### 主要功能
 
-1. 配置页完成各平台登录：
-   - **百度/夸克**：点「打开登录页」，在网页版完成登录（扩展通过浏览器 Cookie 调网页版接口）
-   - **PikPak**：点「打开登录页」，在 mypikpak.com 网页版登录；扩展会同步同一会话的成对 access/refresh token、独立设备信息及 captcha 信息，并保存服务端轮换后的 refresh token
-   - 如果 PikPak 登录状态异常，可点「清除扩展登录态」后重新网页登录；该操作只删除扩展内的快照，不会清除网页 Cookie 或 localStorage
-2. 任意网页中按 `Alt+Q`（或点右侧「快存」标签）打开面板
-3. 首次使用先分别「选择」或「新建」映射文件、其他链接文件
-4. 点「提取本页链接」自动扫描填充（或手动粘贴链接，提取码自动分离）→ 选日期/填资源名（可留空，校验后自动取分享标题）→「保存到网盘」
-5. 转存目标：`根目录/所选日期/资源名`（根目录在配置页修改，默认 `/网盘快存`）
+- 默认按 `Alt+Q` 唤出页面右侧悬浮面板，快捷键可在配置页修改。
+- 从当前页面提取网盘链接和提取码，支持普通链接、URL 编码跳转链接及部分 Base64 包装链接。
+- 自动识别百度网盘、夸克网盘和 PikPak 链接；重复链接自动去重，提取码按相邻内容匹配。
+- 批量校验分享链接，全部有效后再执行转存。
+- 按 `根目录/日期/资源名` 创建目标目录，默认根目录为 `/网盘快存`。
+- 将网盘链接与其他链接分别追加到两个本地文本文件。
+- 记录分享链接、提取码、资源密码、资源名称、保存时间和来源页面。
 
-## 本地文件格式
+### 登录方式
 
-纯文本，每行一条记录。
+- **百度网盘、夸克网盘**：使用当前浏览器中的网页登录 Cookie 调用网页版接口。
+- **PikPak**：从 `mypikpak.com` 网页登录状态同步访问令牌、刷新令牌、设备信息和验证码状态。
 
-映射文件（网盘链接，含提取码字段）：
+登录状态只保存在浏览器扩展存储中。清除 PikPak 扩展登录态不会删除网页 Cookie 或网页 localStorage。
 
-```
-2026-07-19 14:30:05 | 资源名 | https://pan.baidu.com/s/1abc | 提取码:abcd | 密码:xyz | 页面:https://来源网址
-```
+### 重要说明
 
-其他链接文件（无提取码字段）：
+- 本项目调用各网盘的非官方网页接口，接口调整后可能需要更新扩展。
+- PikPak 在部分地区需要代理才能访问相关服务。
+- 扩展无法注入 `edge://`、`chrome://`、浏览器应用商店等受限页面。
+- 本地文件读写依赖 File System Access API；文件授权按网站保存在该网站的 IndexedDB 中。
+- 夸克分享文件列表当前只读取首页最多 100 条。
+- 迅雷网盘已停止支持，迅雷链接可以作为“其他链接”写入本地文件。
 
-```
-2026-07-19 14:30:05 | 资源名 | https://example.com/page | 密码:xyz | 页面:https://来源网址
-```
+## 使用说明
 
-无提取码/密码时对应字段为 `-`。文件句柄按站点记住（存在各站点的 IndexedDB 中），同一磁盘文件可在不同站点重复选择。
+### 安装发布包
 
-## 目录结构
+1. 下载 `netdisk-saver-1.0.0.zip` 并解压到固定目录。
+2. 在 Edge 打开 `edge://extensions/`，或在 Chrome 打开 `chrome://extensions/`。
+3. 开启“开发人员模式”。
+4. 点击“加载解压缩的扩展”，选择解压后直接包含 `manifest.json` 的目录。
+5. 建议将“网盘快存”固定到浏览器工具栏。
 
-```
-manifest.json          MV3 清单
-background.js          消息路由 + 请求头改写规则（DNR）
-api/baidu.js           百度网盘网页版内部接口（verify/list/create/transfer）
-api/quark.js           夸克网盘网页版内部接口（token/detail/file/save/task）
-api/pikpak.js          PikPak 接口（OAuth2 token 刷新、share/detail/share:batch_save）
-lib/parser.js          链接/提取码解析、页面文本批量提取、快捷键匹配、日期格式化
-lib/auth-session.js    PikPak 网页登录态候选分组、JWT 选择、快照合并与来源校验
-lib/filestore.js       File System Access API + IndexedDB 句柄持久化（两个文件独立句柄）
-lib/md5.js             MD5 实现（blueimp，MIT 许可），PikPak captcha 签名用
-content/content.js     入口：加载配置、快捷键监听
-content/panel.js/.html/.css   悬浮面板（Shadow DOM 隔离样式）
-content/token-sync.js  从 mypikpak.com 页面 localStorage 同步登录态
-options/               配置页
-tests/                 node:test 单元测试（npm test）
+不要直接选择 ZIP 文件。通过开发人员模式安装后，请保留解压目录；删除或移动该目录会导致扩展无法继续加载。
+
+### 从源码加载
+
+克隆项目后，在扩展管理页选择“加载解压缩的扩展”，直接选择项目根目录即可：
+
+```powershell
+git clone https://github.com/ppqoing/netDiskSaver.git
+cd netDiskSaver
 ```
 
-## 已知限制与待实测项（重要）
+### 初始配置
 
-以下均依赖非官方接口，首次真实使用前请逐条验证：
+1. 点击浏览器工具栏中的扩展图标，进入配置页。
+2. 设置唤出面板的快捷键，默认值为 `Alt+Q`。
+3. 设置网盘保存根目录，默认值为 `/网盘快存`。
+4. 分别完成所需平台的网页登录：
+   - 百度网盘和夸克网盘：点击“打开登录页”，在打开的网页中完成登录。
+   - PikPak：在 `mypikpak.com` 完成登录并保留页面片刻，等待扩展同步登录状态。
+5. 点击“刷新登录状态”确认账号可用。
 
-1. **接口稳定性**：各家网盘的网页版/客户端接口均无官方承诺，改版可能导致失效；报错信息会显示原始 errno/code。
-2. **Cookie 携带**：后台请求通过 `credentials: 'include'` 携带 Cookie；夸克登录 Cookie 在 `.quark.cn` 域下，若 `drive.quark.cn` 请求 401，可尝试把 `api/quark.js` 的 `BASE` 改为 `https://drive-pc.quark.cn`。
-3. **百度 errno / 夸克任务状态**：errno 含义、转存任务 `status === 2` 为完成等语义来自公开抓包资料（参考 quark-auto-save），需真实账号确认。
-4. **File System Access API**：面板在 content script 中调用 `showOpenFilePicker/showSaveFilePicker`，Chromium 顶层框架下可用；若个别站点异常，请换站点重试。
-5. **夸克分享列表**：仅取首页 100 条，超出不分页。
-6. content script 无法注入 `edge://`、应用商店等受限页面，这些页面上快捷键不可用。
-7. **请求头改写**：百度接口要求 `Referer` 头（缺失时 verify 返回 errno=2）、夸克接口拒绝扩展的 `Origin` 头（返回 Invalid CORS request）。扩展通过 declarativeNetRequest 会话规则自动改写这两个头，仅作用于扩展自身发起的请求，不影响正常浏览。
-8. **PikPak 登录态**：token 来自 mypikpak.com 网页版 localStorage 的自动同步（每 5 秒检查一次）；服务端轮换的 refresh token 会原子保存。PikPak 为境外服务，部分地区需要代理才能访问 `*.mypikpak.com`。
-9. **迅雷网盘**：已停止支持——其网页 captcha 需要混淆 JS 签名（无法复刻）、设备码确认页已被迅雷下线、账号密码登录亦无法稳定通过。迅雷链接请粘贴到面板「其他链接」区域，仅记录到本地文件。
+PikPak 登录状态异常时，可以先点击“清除扩展登录态”，再重新打开 PikPak 网页登录。
+
+### 转存资源
+
+1. 在普通网页按 `Alt+Q`，或点击页面右侧的“快存”标签打开面板。
+2. 点击“提取本页链接”，也可以手动粘贴一个或多个分享链接。
+3. 检查自动识别的网盘类型和提取码，必要时补充资源密码。
+4. 选择保存日期并填写资源名；资源名留空时，扩展会在校验后尝试使用分享标题。
+5. 首次使用时，分别选择或新建“映射文件”和“其他链接文件”。
+6. 点击“保存到网盘”。扩展会先校验全部网盘链接，全部有效后再执行转存。
+
+如果只需要保存链接记录，不需要转存，可以点击“仅写入本地”。
+
+### 本地记录格式
+
+两个记录文件均为纯文本，每行一条记录。
+
+映射文件用于保存网盘链接：
+
+```text
+2026-08-13 14:30:05 | 资源名 | https://pan.baidu.com/s/1abc | 提取码:abcd | 密码:xyz | 页面:https://来源网址
+```
+
+其他链接文件不包含提取码字段：
+
+```text
+2026-08-13 14:30:05 | 资源名 | https://example.com/page | 密码:xyz | 页面:https://来源网址
+```
+
+没有提取码或密码时，对应字段使用 `-`。
+
+### 常见问题
+
+#### 快捷键没有反应
+
+确认当前页面不是浏览器内部页面或应用商店页面，并检查配置页中的快捷键是否与其他扩展冲突。
+
+#### 百度或夸克显示未登录
+
+在同一个浏览器配置文件中重新登录对应网盘网页，然后返回配置页刷新登录状态。
+
+#### PikPak 登录状态无法同步
+
+保持 `mypikpak.com` 登录页面打开数秒。如果仍然失败，清除扩展中的 PikPak 登录态后重新登录。
+
+#### 本地文件无法写入
+
+换到普通 HTTPS 页面重新选择文件，并确认浏览器仍拥有该文件的读写权限。
+
+## 构建说明
+
+### 环境要求
+
+- Node.js 18 或更高版本
+- PowerShell 5.1 或更高版本
+- Windows、macOS 或 Linux；下面的发布包命令使用 PowerShell
+
+项目没有运行时 npm 依赖，不需要编译或生成前端资源。
+
+### 运行测试
+
+在项目根目录执行：
+
+```powershell
+npm test
+```
+
+测试使用 Node.js 内置的 `node:test`，覆盖清单文件、链接解析、消息路由和 PikPak 登录流程。
+
+### 生成发布包
+
+在项目根目录复制并执行以下 PowerShell 命令：
+
+```powershell
+$version = (Get-Content -Raw manifest.json | ConvertFrom-Json).version
+$artifact = "dist/netdisk-saver-$version.zip"
+New-Item -ItemType Directory -Force -Path dist | Out-Null
+Compress-Archive `
+  -LiteralPath @('manifest.json', 'background.js', 'api', 'content', 'lib', 'options') `
+  -DestinationPath $artifact `
+  -CompressionLevel Optimal `
+  -Force
+Write-Host "发布包：$artifact"
+```
+
+版本号从 `manifest.json` 自动读取。版本为 `1.0.0` 时，生成的文件为：
+
+```text
+dist/netdisk-saver-1.0.0.zip
+```
+
+发布包只包含扩展运行所需内容：
+
+```text
+manifest.json
+background.js
+api/
+content/
+lib/
+options/
+```
+
+ZIP 根目录必须直接包含 `manifest.json`，不要把整个项目的外层目录一起压入 ZIP。测试、设计文档、Git 元数据和已有发布包不应包含在发布包中。
+
+### 校验发布包
+
+可以使用以下命令查看包内文件：
+
+```powershell
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead('dist/netdisk-saver-1.0.0.zip')
+try {
+  $archive.Entries | Select-Object FullName, Length
+} finally {
+  $archive.Dispose()
+}
+```
+
+提交或发布前，应确认测试全部通过、ZIP 根目录存在 `manifest.json`，且清单中的版本号与文件名一致。
