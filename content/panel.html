@@ -1,0 +1,47 @@
+<div class="ns-launcher" id="ns-launcher" title="网盘快存">快存</div>
+<div class="ns-panel" id="ns-panel" hidden>
+  <div class="ns-header">
+    <span class="ns-title">网盘快存</span>
+    <span class="ns-close" id="ns-close" title="关闭">×</span>
+  </div>
+  <div class="ns-body">
+    <div class="ns-links" id="ns-links"></div>
+    <div class="ns-btnrow">
+      <button class="ns-btn" id="ns-addlink" type="button">＋ 添加链接</button>
+      <button class="ns-btn" id="ns-pagelinks" type="button" title="扫描当前页面中的网盘链接并自动填入">提取本页链接</button>
+    </div>
+    <div class="ns-field">
+      <label for="ns-otherlinks">其他链接（不解析，仅写入本地文件，每行一个）</label>
+      <textarea id="ns-otherlinks" rows="3" placeholder="其他类型资源链接，每行一个，原样保存"></textarea>
+    </div>
+    <div class="ns-field">
+      <label for="ns-date">日期目录</label>
+      <input id="ns-date" type="date">
+    </div>
+    <div class="ns-field">
+      <label for="ns-name">资源名</label>
+      <input id="ns-name" type="text" placeholder="不填则使用分享标题">
+    </div>
+    <div class="ns-field">
+      <label for="ns-respwd">资源密码（可选，仅记录到本地）</label>
+      <input id="ns-respwd" type="text" placeholder="如压缩包密码">
+    </div>
+    <div class="ns-path" id="ns-pathpreview"></div>
+    <div class="ns-file">
+      <span class="ns-file-label">映射文件：<span id="ns-filename">未选择</span></span>
+      <button class="ns-btn" id="ns-pickfile" type="button">选择</button>
+      <button class="ns-btn" id="ns-newfile" type="button">新建</button>
+    </div>
+    <div class="ns-file">
+      <span class="ns-file-label">其他链接文件：<span id="ns-filename2">未选择</span></span>
+      <button class="ns-btn" id="ns-pickfile2" type="button">选择</button>
+      <button class="ns-btn" id="ns-newfile2" type="button">新建</button>
+    </div>
+    <div class="ns-actions">
+      <button class="ns-btn" id="ns-validate" type="button">校验链接</button>
+      <button class="ns-btn ns-btn-primary" id="ns-save" type="button">保存到网盘</button>
+      <button class="ns-btn" id="ns-localonly" type="button">仅写入本地</button>
+    </div>
+    <div class="ns-status" id="ns-status"></div>
+  </div>
+</div>

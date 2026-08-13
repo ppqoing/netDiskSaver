@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>网盘快存 · 配置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <h1>网盘快存 · 配置</h1>
+
+  <section>
+    <h2>快捷键</h2>
+    <p class="tip">点击输入框后按下想要的组合键即可录制（仅在网页内生效，默认 Alt+Q）。</p>
+    <input id="shortcut" readonly placeholder="点击这里，然后按下组合键">
+    <button id="reset-shortcut" type="button">恢复默认</button>
+  </section>
+
+  <section>
+    <h2>保存目录</h2>
+    <p class="tip">资源将转存到「根目录/日期/资源名」，例如 <code>/网盘快存/2026-07-19/某某资源</code>。</p>
+    <input id="rootpath" type="text" placeholder="/网盘快存">
+  </section>
+
+  <section>
+    <h2>网盘账号</h2>
+    <p class="tip">百度/夸克使用浏览器 Cookie 鉴权：点「打开登录页」在网页版完成登录，再点「刷新登录状态」。</p>
+    <p class="tip">PikPak 使用网页登录态 token 鉴权：在 mypikpak.com 网页版登录后，扩展自动同步，不保存账号和密码。</p>
+    <div class="account">
+      <span class="platform">百度网盘</span>
+      <span id="baidu-status" class="status">未检测</span>
+      <button class="login-btn" data-platform="baidu" type="button">打开登录页</button>
+    </div>
+    <div class="account">
+      <span class="platform">夸克网盘</span>
+      <span id="quark-status" class="status">未检测</span>
+      <button class="login-btn" data-platform="quark" type="button">打开登录页</button>
+    </div>
+    <div class="account">
+      <span class="platform">PikPak</span>
+      <span id="pikpak-status" class="status">未检测</span>
+      <button class="login-btn" data-platform="pikpak" type="button">打开登录页</button>
+      <button class="clear-auth-btn" data-platform="pikpak" type="button">清除扩展登录态</button>
+    </div>
+    <button id="check-login" type="button">刷新登录状态</button>
+  </section>
+
+  <section>
+    <h2>本地文件</h2>
+    <p class="tip">「写入本地」会往所选文件末尾追加记录，每行一条。网盘链接写入<b>映射文件</b>（含提取码字段）：</p>
+    <p><code>时间 | 资源名 | 链接 | 提取码:x | 密码:x | 页面:来源网址</code></p>
+    <p class="tip">其他类型链接写入<b>其他链接文件</b>（无提取码字段）：</p>
+    <p><code>时间 | 资源名 | 链接 | 密码:x | 页面:来源网址</code></p>
+    <p class="tip">两个文件在保存面板中分别选择/新建（每个站点会记住各自选过的文件）；此处可打开任意本地文件查看内容。</p>
+    <button id="open-mapping" type="button">打开本地文件查看</button>
+    <pre id="mapping-content"></pre>
+  </section>
+
+  <div class="footer">
+    <button id="save" type="button">保存配置</button>
+    <span id="save-status"></span>
+  </div>
+
+  <script src="../lib/parser.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

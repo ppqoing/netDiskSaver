@@ -1,0 +1,286 @@
+/* 悬浮面板样式（Shadow DOM 内生效，与页面样式隔离） */
+* {
+  box-sizing: border-box;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+
+/* hidden 属性的 UA 样式会被下方 display:flex 覆盖，必须显式声明 */
+[hidden] {
+  display: none !important;
+}
+
+.ns-launcher {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  padding: 14px 6px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 2px;
+  border-radius: 6px 0 0 6px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.ns-launcher:hover {
+  background: #1d4ed8;
+}
+
+.ns-panel {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 360px;
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #d7dce3;
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -4px 4px 18px rgba(0, 0, 0, 0.18);
+  color: #1f2937;
+  font-size: 13px;
+}
+
+.ns-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.ns-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ns-close {
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: #6b7280;
+  padding: 2px 6px;
+}
+
+.ns-close:hover {
+  color: #111;
+}
+
+.ns-body {
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+}
+
+.ns-row {
+  margin-bottom: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.ns-row.ns-ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.ns-row.ns-err {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.ns-row-main {
+  display: flex;
+  gap: 6px;
+}
+
+.ns-link-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+
+.ns-link-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.ns-pwd-input {
+  width: 72px;
+  flex-shrink: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+
+.ns-pwd-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.ns-row-del {
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.ns-row-del:hover {
+  color: #dc2626;
+}
+
+.ns-row-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.ns-badge {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.ns-row-status {
+  text-align: right;
+  word-break: break-all;
+}
+
+.ns-field {
+  margin: 8px 0;
+}
+
+.ns-field label {
+  display: block;
+  margin-bottom: 3px;
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.ns-field input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.ns-field input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.ns-field textarea {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.ns-field textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.ns-path {
+  margin: 8px 0;
+  padding: 6px 8px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  color: #4b5563;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.ns-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.ns-file-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ns-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ns-btn {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  border-radius: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ns-btn:hover {
+  background: #f3f4f6;
+}
+
+.ns-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ns-btnrow {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.ns-btnrow .ns-btn {
+  flex: 1;
+}
+
+.ns-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.ns-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.ns-actions .ns-btn {
+  flex: 1;
+}
+
+.ns-status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #4b5563;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow-y: auto;
+}

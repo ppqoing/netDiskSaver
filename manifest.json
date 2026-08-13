@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "网盘快存 - 百度/夸克/PikPak资源一键转存",
+  "version": "1.0.0",
+  "description": "快捷键唤出保存面板，批量校验并转存百度/夸克/PikPak网盘链接到自己网盘，其他链接与提取码/资源密码记录到本地文件。",
+  "permissions": ["storage", "cookies", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": [
+    "https://pan.baidu.com/*",
+    "https://drive.quark.cn/*",
+    "https://pan.quark.cn/*",
+    "https://mypikpak.com/*",
+    "https://api-drive.mypikpak.net/*",
+    "https://user.mypikpak.net/*",
+    "https://api-drive.mypikpak.com/*",
+    "https://user.mypikpak.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": [
+        "lib/parser.js",
+        "lib/filestore.js",
+        "content/panel.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://mypikpak.com/*"],
+      "js": ["lib/auth-session.js", "content/token-sync.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/panel.html", "content/panel.css"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ],
+  "options_page": "options/options.html",
+  "action": {
+    "default_title": "网盘快存"
+  }
+}

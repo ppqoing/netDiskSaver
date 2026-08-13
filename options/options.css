@@ -1,0 +1,169 @@
+body {
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 0 16px 40px;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: #1f2937;
+  font-size: 14px;
+}
+
+h1 {
+  font-size: 20px;
+  border-bottom: 2px solid #2563eb;
+  padding-bottom: 8px;
+}
+
+h2 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+section {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.tip {
+  color: #6b7280;
+  font-size: 12px;
+  margin: 4px 0 10px;
+}
+
+input[type="text"],
+input[readonly] {
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-size: 13px;
+  width: 260px;
+}
+
+#shortcut {
+  cursor: pointer;
+  background: #f9fafb;
+}
+
+button {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  border-radius: 5px;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-left: 8px;
+}
+
+button:hover {
+  background: #f3f4f6;
+}
+
+.account {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+.account .login-btn {
+  margin-left: auto;
+}
+
+.account .clear-auth-btn {
+  color: #b45309;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.platform {
+  width: 70px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 状态文本独占一行，长报错可完整换行显示 */
+.status {
+  flex: 1 1 100%;
+  order: 3;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.status.ok {
+  color: #16a34a;
+}
+
+.status.err {
+  color: #dc2626;
+}
+
+#check-login {
+  margin-left: 0;
+  margin-top: 6px;
+}
+
+#open-mapping {
+  margin-left: 0;
+}
+
+#mapping-content {
+  margin-top: 10px;
+  padding: 10px;
+  background: #f3f4f6;
+  border-radius: 6px;
+  font-size: 12px;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+#mapping-content:empty {
+  display: none;
+}
+
+#qr-box {
+  margin-top: 12px;
+  text-align: center;
+}
+
+#qr-img {
+  display: inline-block;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+#qr-img svg {
+  display: block;
+}
+
+.footer {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#save {
+  margin-left: 0;
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+#save:hover {
+  background: #1d4ed8;
+}
+
+#save-status {
+  color: #16a34a;
+  font-size: 12px;
+}
