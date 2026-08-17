@@ -11,6 +11,10 @@ test('manifest version is 1.0.0', () => {
   assert.equal(manifest.version, '1.0.0');
 });
 
+test('manifest supports Chrome 101 and newer', () => {
+  assert.equal(manifest.minimum_chrome_version, '101');
+});
+
 test('every local manifest script and resource exists', async () => {
   const files = new Set([manifest.background.service_worker, manifest.options_page]);
   for (const entry of manifest.content_scripts || []) {

@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "101",
   "name": "网盘快存 - 百度/夸克/PikPak资源一键转存",
   "version": "1.0.0",
   "description": "快捷键唤出保存面板，批量校验并转存百度/夸克/PikPak网盘链接到自己网盘，其他链接与提取码/资源密码记录到本地文件。",
