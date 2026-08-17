@@ -9,7 +9,7 @@
 ### 支持环境
 
 - Microsoft Edge
-- Google Chrome
+- Google Chrome 101 或更高版本
 - 其他支持 Manifest V3 和 File System Access API 的 Chromium 浏览器
 
 ### 主要功能
@@ -58,6 +58,16 @@
 git clone https://github.com/ppqoing/netDiskSaver.git
 cd netDiskSaver
 ```
+
+### 在 Chrome 中本地安装
+
+1. 在 Chrome 地址栏打开 `chrome://extensions/`。
+2. 打开页面右上角的“开发者模式”。
+3. 点击“加载已解压的扩展程序”。
+4. 选择包含 `manifest.json` 的项目根目录或发布包解压目录。
+5. 安装完成后，可在扩展详情页确认版本为 `1.0.0`，并将扩展固定到工具栏。
+
+从源码更新后，回到 `chrome://extensions/`，点击扩展卡片上的“重新加载”即可应用改动。Chrome 不支持从本地直接安装 ZIP，必须先解压。
 
 ### 初始配置
 
@@ -124,19 +134,35 @@ PikPak 登录状态异常时，可以先点击“清除扩展登录态”，再�
 
 - Node.js 18 或更高版本
 - PowerShell 5.1 或更高版本
+- Google Chrome 101 或更高版本，用于真实浏览器冒烟测试
 - Windows、macOS 或 Linux；下面的发布包命令使用 PowerShell
 
-项目没有运行时 npm 依赖，不需要编译或生成前端资源。
+扩展本身没有运行时 npm 依赖，不需要编译或生成前端资源。首次运行自动测试前安装开发依赖：
+
+```powershell
+npm install
+```
 
 ### 运行测试
 
 在项目根目录执行：
 
 ```powershell
+npm run test:unit
+npm run test:chrome
 npm test
 ```
 
-测试使用 Node.js 内置的 `node:test`，覆盖清单文件、链接解析、消息路由和 PikPak 登录流程。
+- `npm run test:unit`：运行 Node.js 单元测试，覆盖清单文件、链接解析、消息路由和 PikPak 登录流程。
+- `npm run test:chrome`：自动启动本机 Chrome，验证扩展加载、后台规则、配置页、内容脚本和 `Alt+Q` 面板。
+- `npm test`：依次运行上述两层测试。
+
+Chrome 冒烟测试使用临时浏览器配置和本机回环页面，不会登录真实网盘，也不会读取日常 Chrome 配置中的 Cookie。测试会自动查找常见 Chrome 安装路径；如果未找到，请直接复制并执行：
+
+```powershell
+$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm run test:chrome
+```
 
 ### 生成发布包
 
