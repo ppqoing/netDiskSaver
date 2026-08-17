@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+function findChromeExecutable() {
+  const candidates = [];
+  if (process.env.CHROME_BIN) candidates.push(process.env.CHROME_BIN);
+
+  if (process.platform === 'win32') {
+    const locations = [
+      process.env.PROGRAMFILES,
+      process.env['PROGRAMFILES(X86)'],
+      process.env.LOCALAPPDATA,
+    ];
+    for (const location of locations) {
+      if (location) candidates.push(join(location, 'Google/Chrome/Application/chrome.exe'));
+    }
+  } else if (process.platform === 'darwin') {
+    candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  } else {
+    for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+      const found = spawnSync('which', [name], { encoding: 'utf8' });
+      if (found.status === 0 && found.stdout.trim()) candidates.push(found.stdout.trim());
+    }
+  }
+
+  const executable = candidates.find((candidate) => existsSync(candidate));
+  if (!executable) {
+    throw new Error(
+      `未找到 Google Chrome。请设置 CHROME_BIN；已检查：${candidates.join(', ') || '无默认路径'}`
+    );
+  }
+  return executable;
+}
+
+async function listen(server) {
+  await new Promise((resolveListen, rejectListen) => {
+    const onError = (error) => rejectListen(error);
+    server.once('error', onError);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', onError);
+      resolveListen();
+    });
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string', '本地测试服务器没有取得端口');
+  return address.port;
+}
+
+async function closeServer(server) {
+  if (!server.listening) return;
+  await new Promise((resolveClose, rejectClose) => {
+    server.close((error) => (error ? rejectClose(error) : resolveClose()));
+  });
+}
+
+async function readSessionRules(worker) {
+  let rules = [];
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    rules = await worker.evaluate(() => chrome.declarativeNetRequest.getSessionRules());
+    const ids = rules.map((rule) => rule.id).sort((a, b) => a - b);
+    if (ids.length === 3 && ids.every((id, index) => id === index + 1)) return rules;
+    await delay(100);
+  }
+  return rules;
+}
+
+async function openPanelWithShortcut(page, timeout = 10_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    await page.keyboard.down('Alt');
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.up('Alt');
+
+    const isOpen = await page.evaluate(() => {
+      const host = document.querySelector('#netdisk-saver-host');
+      return host?.shadowRoot?.querySelector('#ns-panel')?.hidden === false;
+    });
+    if (isOpen) return;
+    await delay(50);
+  }
+  assert.fail('Alt+Q 未能在超时时间内打开保存面板');
+}
+
+test('Chrome loads the extension and runs its main local surfaces', { timeout: 60_000 }, async () => {
+  const profileDir = await mkdtemp(join(tmpdir(), 'netdisk-saver-chrome-'));
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end(
+      '<!doctype html><html><head><title>Chrome 冒烟测试</title></head><body>test</body></html>'
+    );
+  });
+
+  let browser;
+  try {
+    const port = await listen(server);
+    browser = await puppeteer.launch({
+      browser: 'chrome',
+      executablePath: findChromeExecutable(),
+      headless: true,
+      pipe: true,
+      enableExtensions: [root],
+      userDataDir: profileDir,
+    });
+
+    const workerTarget = await browser.waitForTarget(
+      (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
+      { timeout: 20_000 }
+    );
+    const worker = await workerTarget.worker();
+    assert.ok(worker, '扩展后台 Service Worker 未启动');
+    const extensionId = new URL(workerTarget.url()).host;
+
+    const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
+    assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.minimum_chrome_version, '101');
+    assert.equal(manifest.version, '1.0.0');
+
+    const rules = await readSessionRules(worker);
+    assert.deepEqual(
+      rules.map((rule) => rule.id).sort((a, b) => a - b),
+      [1, 2, 3],
+      `DNR 会话规则不完整，实际规则：${rules.map((rule) => rule.id).join(', ')}`
+    );
+
+    const optionsPage = await browser.newPage();
+    await optionsPage.goto(`chrome-extension://${extensionId}/options/options.html`, {
+      waitUntil: 'domcontentloaded',
+    });
+    assert.equal(await optionsPage.title(), '网盘快存 · 配置');
+    for (const selector of [
+      '#shortcut',
+      '#rootpath',
+      '#save',
+      '[data-platform="baidu"]',
+      '[data-platform="quark"]',
+      '[data-platform="pikpak"]',
+    ]) {
+      assert.ok(await optionsPage.$(selector), `配置页缺少控件：${selector}`);
+    }
+
+    const page = await browser.newPage();
+    const testUrl = `http://127.0.0.1:${port}/`;
+    await page.goto(testUrl, { waitUntil: 'load' });
+    await page.waitForSelector('#netdisk-saver-host', { timeout: 10_000 });
+    const initiallyHidden = await page.evaluate(() => {
+      const host = document.querySelector('#netdisk-saver-host');
+      return host?.shadowRoot?.querySelector('#ns-panel')?.hidden;
+    });
+    assert.equal(initiallyHidden, true, `面板初始状态异常，页面：${testUrl}`);
+
+    await openPanelWithShortcut(page);
+    const isOpen = await page.evaluate(() => {
+      const host = document.querySelector('#netdisk-saver-host');
+      return host?.shadowRoot?.querySelector('#ns-panel')?.hidden === false;
+    });
+    assert.equal(isOpen, true, 'Alt+Q 应打开保存面板');
+  } finally {
+    if (browser) await browser.close();
+    await closeServer(server);
+    await rm(profileDir, { recursive: true, force: true });
+  }
+});
