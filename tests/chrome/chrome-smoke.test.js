@@ -12,6 +12,30 @@ import puppeteer from 'puppeteer-core';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
+// 页面提取回归夹具：模拟 Discuz 主帖正文、外置下载框和白色反复制噪声。
+const extractionFixtureHtml = `<!doctype html>
+<html>
+  <head>
+    <title>Chrome 冒烟测试</title>
+    <style>.jammer { color: #fff; font-size: 10px; }</style>
+  </head>
+  <body>
+    <div id="post_100" class="viewbox">
+      <div class="pcb">
+        <div class="t_f" id="postmessage_100">
+          PikPak：https://mypikpak.com/s/pikpak-id-with-dash<span class="jammer">HIDDEN99</span>
+        </div>
+        <div class="jnpar-pansell-wrap">
+          <span>【百度：<a href="https://pan.baidu.com/s/1baiduExample">点击下载</a> 提取码：a1b2】</span>
+          <span>【夸克：<a href="https://drive.quark.cn/s/quark-example">点击下载</a>】</span>
+          <span>【迅雷：<a href="https://pan.xunlei.com/s/xunlei-example?pwd=x1y2">点击下载</a>】</span>
+          <span>【解压密码：zip#!】</span>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
 function findChromeExecutable() {
   const candidates = [];
   if (process.env.CHROME_BIN) candidates.push(process.env.CHROME_BIN);
@@ -96,9 +120,7 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
   const profileDir = await mkdtemp(join(tmpdir(), 'netdisk-saver-chrome-'));
   const server = createServer((_request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    response.end(
-      '<!doctype html><html><head><title>Chrome 冒烟测试</title></head><body>test</body></html>'
-    );
+    response.end(extractionFixtureHtml);
   });
 
   let browser;
@@ -165,6 +187,33 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
       return host?.shadowRoot?.querySelector('#ns-panel')?.hidden === false;
     });
     assert.equal(isOpen, true, 'Alt+Q 应打开保存面板');
+
+    // 点击真实面板按钮，验证页面扫描会过滤反复制噪声并覆盖主帖外置下载框。
+    const extraction = await page.evaluate(() => {
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      shadow.getElementById('ns-pagelinks').click();
+      return {
+        rows: [...shadow.querySelectorAll('.ns-row')].map((row) => ({
+          link: row.querySelector('.ns-link-input').value,
+          pwd: row.querySelector('.ns-pwd-input').value,
+          badge: row.querySelector('.ns-badge').textContent,
+        })),
+        resourcePassword: shadow.getElementById('ns-respwd').value,
+      };
+    });
+    const extractedByLink = Object.fromEntries(
+      extraction.rows.map((row) => [row.link, { pwd: row.pwd, badge: row.badge }])
+    );
+    assert.deepEqual(extractedByLink, {
+      'https://mypikpak.com/s/pikpak-id-with-dash': { pwd: '', badge: 'PikPak' },
+      'https://pan.baidu.com/s/1baiduExample': { pwd: 'a1b2', badge: '百度 · 提取码 a1b2' },
+      'https://pan.quark.cn/s/quark-example': { pwd: '', badge: '夸克' },
+      'https://pan.xunlei.com/s/xunlei-example': {
+        pwd: 'x1y2',
+        badge: '迅雷 · 提取码 x1y2',
+      },
+    });
+    assert.equal(extraction.resourcePassword, 'zip#!');
   } finally {
     if (browser) await browser.close();
     await closeServer(server);

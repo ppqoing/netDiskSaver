@@ -2,7 +2,37 @@
 (function (global) {
   'use strict';
 
-  const PLATFORM_NAMES = { baidu: '百度', quark: '夸克', pikpak: 'PikPak' };
+  // 平台名称用于链接行徽标；迅雷只支持识别和本地记录。
+  const PLATFORM_NAMES = { baidu: '百度', quark: '夸克', pikpak: 'PikPak', xunlei: '迅雷' };
+  // 正文选择器覆盖常见文章节点和 Discuz 主帖外置下载框容器。
+  const CONTENT_SCOPE_SELECTOR = '[id^="postmessage_"], .t_f, [id^="post_"] .pcb, article';
+  // 这些元素不属于用户可见正文，尤其 .jammer 是 Discuz 常见反复制噪声。
+  const IGNORED_TEXT_SELECTOR =
+    'script, style, noscript, template, [hidden], [aria-hidden="true"], .jammer, #netdisk-saver-host';
+  // 块级标签用于把递归读取的文字恢复成稳定行边界，便于邻近提取码匹配。
+  const TEXT_BLOCK_TAGS = new Set([
+    'ADDRESS',
+    'ARTICLE',
+    'BLOCKQUOTE',
+    'DIV',
+    'DL',
+    'FIGCAPTION',
+    'FIGURE',
+    'FOOTER',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'H5',
+    'H6',
+    'HEADER',
+    'LI',
+    'MAIN',
+    'P',
+    'SECTION',
+    'TD',
+    'TR',
+  ]);
 
   let created = false;
   let shadow = null;
@@ -128,7 +158,7 @@
     const linkInput = document.createElement('input');
     linkInput.className = 'ns-link-input';
     linkInput.type = 'text';
-    linkInput.placeholder = '粘贴百度/夸克/PikPak链接';
+    linkInput.placeholder = '粘贴百度/夸克/PikPak/迅雷链接';
     linkInput.value = link || '';
 
     const pwdInput = document.createElement('input');
@@ -238,21 +268,77 @@
 
   // ---------- 页面提取 ----------
 
-  // 收集页面文本供解析。命中论坛帖子正文容器（Discuz 的 postmessage_*/.t_f）时只扫描这些区域，
-  // 避开侧栏推荐、导航、广告等干扰；取 innerText 天然排除 display:none 的隐藏内容。
-  // 另扫描区域内全部锚点：href 可能是跳转包装（out.php?url=编码/base64），用 unwrapLink 还原。
+  // 判断节点是否应从页面文字中排除：除显式隐藏元素外，也过滤零透明度和零字号内容。
+  function isIgnoredTextElement(element) {
+    if (element.matches(IGNORED_TEXT_SELECTOR)) return true;
+    const style = getComputedStyle(element);
+    return (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse' ||
+      style.opacity === '0' ||
+      style.fontSize === '0px'
+    );
+  }
+
+  // 只读遍历可见文本并保留块级换行，避免 innerText 混入论坛反复制字符。
+  function visibleText(root) {
+    const chunks = [];
+
+    function visit(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        chunks.push(node.nodeValue || '');
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || isIgnoredTextElement(node)) return;
+      if (node.tagName === 'BR') {
+        chunks.push('\n');
+        return;
+      }
+
+      const isBlock = TEXT_BLOCK_TAGS.has(node.tagName);
+      if (isBlock) chunks.push('\n');
+      for (const child of node.childNodes) visit(child);
+      if (isBlock) chunks.push('\n');
+    }
+
+    visit(root);
+    return chunks
+      .join('')
+      .replace(/\u00a0/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  // 收集锚点后方的同一段文字，使“点击下载 提取码: abcd”能与 href 正确关联。
+  function anchorContext(anchor) {
+    const chunks = [];
+    for (let node = anchor.nextSibling; node; node = node.nextSibling) {
+      if (node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'BR' || node.matches('a[href]'))) break;
+      if (node.nodeType === Node.TEXT_NODE) chunks.push(node.nodeValue || '');
+      else if (node.nodeType === Node.ELEMENT_NODE) chunks.push(visibleText(node));
+    }
+    const followingText = chunks.join(' ').trim();
+    return followingText || visibleText(anchor.parentElement || anchor);
+  }
+
+  // 收集页面文本供解析。优先扫描常见正文容器，并额外扫描整页中真正指向网盘的锚点；
+  // 锚点 href 可能是跳转包装（out.php?url=编码/base64），使用 unwrapLink 还原。
   // forceBody 为 true 时无视正文容器、整页扫描（用于正文区域未命中时的回退）。
   // 全程只读，不改动页面 DOM、不触发页面事件。
   function collectPageText(forceBody) {
     const chunks = [];
-    const scopes = forceBody ? [] : document.querySelectorAll('[id^="postmessage_"], .t_f');
+    const scopes = forceBody ? [] : document.querySelectorAll(CONTENT_SCOPE_SELECTOR);
     const roots = scopes.length ? [...scopes] : [document.body].filter(Boolean);
     for (const root of roots) {
-      if (root.innerText) chunks.push(root.innerText);
-      for (const a of root.querySelectorAll('a[href]')) {
-        const p = NSParser.unwrapLink(a.href);
-        if (p) chunks.push(`${NSParser.canonicalUrl(p, p.pwd)} ${a.innerText || a.textContent || ''}`);
-      }
+      const text = visibleText(root);
+      if (text) chunks.push(text);
+    }
+    for (const anchor of document.querySelectorAll('a[href]')) {
+      const parsed = NSParser.unwrapLink(anchor.href);
+      if (!parsed) continue;
+      chunks.push(`${NSParser.canonicalUrl(parsed, parsed.pwd)} ${anchorContext(anchor)}`);
     }
     return chunks.join('\n');
   }

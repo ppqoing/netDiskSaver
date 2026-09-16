@@ -7,6 +7,8 @@ import * as quark from './api/quark.js';
 import * as pikpak from './api/pikpak.js';
 
 const APIS = { baidu, quark, pikpak };
+// 迅雷当前只参与链接识别和本地记录，不调用不存在的校验或转存 API。
+const LOCAL_ONLY_PLATFORM_MESSAGE = '迅雷链接仅支持识别和本地记录，暂不支持校验或转存';
 const LOGIN_URLS = {
   baidu: 'https://pan.baidu.com/',
   quark: 'https://pan.quark.cn/',
@@ -103,15 +105,19 @@ async function route(msg, sender) {
     case 'validateLink': {
       const parsed = parseMsg(msg);
       if (!parsed) return { ok: false, message: '未识别到支持的网盘链接' };
-      const r = await APIS[parsed.platform].validate(parsed);
+      const api = APIS[parsed.platform];
+      if (!api) return { ok: false, message: LOCAL_ONLY_PLATFORM_MESSAGE };
+      const r = await api.validate(parsed);
       return { ...r, platform: parsed.platform, pwd: parsed.pwd, url: parsed.url };
     }
 
     case 'saveLink': {
       const parsed = parseMsg(msg);
       if (!parsed) return { ok: false, message: '未识别到支持的网盘链接' };
+      const api = APIS[parsed.platform];
+      if (!api) return { ok: false, message: LOCAL_ONLY_PLATFORM_MESSAGE };
       if (!msg.dirPath) return { ok: false, message: '缺少保存路径' };
-      const r = await APIS[parsed.platform].saveOne(parsed, msg.dirPath);
+      const r = await api.saveOne(parsed, msg.dirPath);
       return { ok: true, ...r, platform: parsed.platform, url: parsed.url };
     }
 

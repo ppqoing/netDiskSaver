@@ -69,3 +69,30 @@ test('clearAuth rejects platforms outside the allowlist', async () => {
   assert.equal(response.ok, false);
   assert.equal(env.storage.baidu.keep, true);
 });
+
+test('validateLink: 迅雷链接返回仅支持本地记录而不是后台异常', async () => {
+  const env = installBackgroundChrome({});
+  await import(`../background.js?route=${Date.now()}-xunlei-validate`);
+  const response = await send(env.listener, {
+    type: 'validateLink',
+    text: 'https://pan.xunlei.com/s/xunlei-example?pwd=x1y2',
+  });
+  assert.deepEqual(response, {
+    ok: false,
+    message: '迅雷链接仅支持识别和本地记录，暂不支持校验或转存',
+  });
+});
+
+test('saveLink: 迅雷链接返回仅支持本地记录而不是后台异常', async () => {
+  const env = installBackgroundChrome({});
+  await import(`../background.js?route=${Date.now()}-xunlei-save`);
+  const response = await send(env.listener, {
+    type: 'saveLink',
+    text: 'https://pan.xunlei.com/s/xunlei-example?pwd=x1y2',
+    dirPath: '/网盘快存/测试',
+  });
+  assert.deepEqual(response, {
+    ok: false,
+    message: '迅雷链接仅支持识别和本地记录，暂不支持校验或转存',
+  });
+});
