@@ -24,6 +24,8 @@ const extractionFixtureHtml = `<!doctype html>
       <div class="pcb">
         <div class="t_f" id="postmessage_100">
           PikPak：https://mypikpak.com/s/pikpak-id-with-dash<span class="jammer">HIDDEN99</span>
+          <p>magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567<span class="jammer">NOISE</span></p>
+          <a href="magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01&amp;dn=example.zip">磁力下载</a>
         </div>
         <div class="jnpar-pansell-wrap">
           <span>【百度：<a href="https://pan.baidu.com/s/1baiduExample">点击下载</a> 提取码：a1b2】</span>
@@ -33,6 +35,8 @@ const extractionFixtureHtml = `<!doctype html>
         </div>
       </div>
     </div>
+    <aside><a href="magnet:?xt=urn:btih:2222222222222222222222222222222222222222">侧栏磁力不应提取</a></aside>
+    <a hidden href="magnet:?xt=urn:btih:1111111111111111111111111111111111111111">隐藏磁力</a>
   </body>
 </html>`;
 
@@ -99,7 +103,7 @@ async function readSessionRules(worker) {
   return rules;
 }
 
-async function openPanelWithShortcut(page, timeout = 10_000) {
+async function focusPanelWithShortcut(page, timeout = 10_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     await page.keyboard.down('Alt');
@@ -108,12 +112,12 @@ async function openPanelWithShortcut(page, timeout = 10_000) {
 
     const isOpen = await page.evaluate(() => {
       const host = document.querySelector('#netdisk-saver-host');
-      return host?.shadowRoot?.querySelector('#ns-panel')?.hidden === false;
+      return host?.shadowRoot?.activeElement?.matches('.ns-link-input');
     });
     if (isOpen) return;
     await delay(50);
   }
-  assert.fail('Alt+Q 未能在超时时间内打开保存面板');
+  assert.fail('Alt+Q 未能在超时时间内聚焦保存面板');
 }
 
 test('Chrome loads the extension and runs its main local surfaces', { timeout: 60_000 }, async () => {
@@ -134,6 +138,7 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
       enableExtensions: [root],
       userDataDir: profileDir,
     });
+    console.log(JSON.stringify({ testBrowserPid: browser.process().pid, startedAt: new Date().toISOString(), command: browser.process().spawnargs, port })); // 记录本次测试的进程与监听端口，便于精确核对清理。
 
     const workerTarget = await browser.waitForTarget(
       (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
@@ -159,18 +164,27 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
     await optionsPage.goto(`chrome-extension://${extensionId}/options/options.html`, {
       waitUntil: 'domcontentloaded',
     });
-    assert.equal(await optionsPage.title(), '网盘快存 · 配置');
+    await optionsPage.waitForFunction(() => location.pathname === '/batch/manager.html' && document.querySelector('#settings-frame')?.contentDocument?.getElementById('shortcut'));
+    assert.equal(await optionsPage.title(), '网盘快存 · 综合工作台');
+    const settingsFrame = optionsPage.frames().find(frame => new URL(frame.url()).pathname === '/options/settings.html');
     for (const selector of [
       '#shortcut',
       '#rootpath',
+      '#panel-domains',
       '#save',
       '[data-platform="baidu"]',
       '[data-platform="quark"]',
       '[data-platform="pikpak"]',
     ]) {
-      assert.ok(await optionsPage.$(selector), `配置页缺少控件：${selector}`);
+      assert.ok(await settingsFrame.$(selector), `配置页缺少控件：${selector}`);
     }
 
+    await optionsPage.bringToFront();
+    await settingsFrame.waitForFunction(() => document.querySelector('#rootpath').value && !document.querySelector('#panel-domains').matches(':disabled'));
+    await settingsFrame.locator('#panel-domains').fill('127.0.0.1');
+    await settingsFrame.locator('#save').click();
+    await settingsFrame.waitForFunction(() => document.querySelector('#save-status').textContent !== '');
+    assert.equal(await settingsFrame.$eval('#save-status', el => el.textContent), '已保存');
     const page = await browser.newPage();
     const testUrl = `http://127.0.0.1:${port}/`;
     await page.goto(testUrl, { waitUntil: 'load' });
@@ -179,14 +193,14 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
       const host = document.querySelector('#netdisk-saver-host');
       return host?.shadowRoot?.querySelector('#ns-panel')?.hidden;
     });
-    assert.equal(initiallyHidden, true, `面板初始状态异常，页面：${testUrl}`);
+    assert.equal(initiallyHidden, true, `已配置域名初始仅显示图标，页面：${testUrl}`);
 
-    await openPanelWithShortcut(page);
+    await focusPanelWithShortcut(page);
     const isOpen = await page.evaluate(() => {
       const host = document.querySelector('#netdisk-saver-host');
       return host?.shadowRoot?.querySelector('#ns-panel')?.hidden === false;
     });
-    assert.equal(isOpen, true, 'Alt+Q 应打开保存面板');
+    assert.equal(isOpen, true, 'Alt+Q 聚焦后仍应常驻');
 
     // 点击真实面板按钮，验证页面扫描会过滤反复制噪声并覆盖主帖外置下载框。
     const extraction = await page.evaluate(() => {
@@ -214,6 +228,135 @@ test('Chrome loads the extension and runs its main local surfaces', { timeout: 6
       },
     });
     assert.equal(extraction.resourcePassword, 'zip#!');
+
+    // 暂存默认关闭；勾选应自动迁移 PikPak、保留手填链接及提取码，并提取文本和锚点磁力。
+    const staged = await page.evaluate(() => {
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      const option = shadow.getElementById('ns-stage-local');
+      const initial = { checked: option?.checked, other: shadow.getElementById('ns-otherlinks').value };
+      shadow.getElementById('ns-otherlinks').value = 'https://example.com/manual';
+      const pikpakRow = [...shadow.querySelectorAll('.ns-row')].find((row) =>
+        row.querySelector('.ns-link-input').value.includes('mypikpak.com')
+      );
+      pikpakRow.querySelector('.ns-pwd-input').value = 'p1k2';
+      option?.click();
+      return {
+        initial,
+        other: shadow.getElementById('ns-otherlinks').value,
+        rows: [...shadow.querySelectorAll('.ns-link-input')].map((input) => input.value),
+      };
+    });
+    assert.deepEqual(staged.initial, { checked: false, other: '' });
+    assert.deepEqual(staged.other.split('\n'), [
+      'https://example.com/manual',
+      'https://mypikpak.com/s/pikpak-id-with-dash?pwd=p1k2',
+      'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
+      'magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01&dn=example.zip',
+    ]);
+    assert.equal(staged.rows.some((link) => link.includes('mypikpak.com')), false);
+    assert.equal(staged.rows.length, 3);
+
+    // 重复扫描不能重复追加；取消勾选保留暂存内容，同时恢复 PikPak 常规识别。
+    const repeated = await page.evaluate(() => {
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      shadow.getElementById('ns-pagelinks').click();
+      const checkedRows = [...shadow.querySelectorAll('.ns-link-input')].map((input) => input.value);
+      shadow.getElementById('ns-stage-local').click();
+      shadow.getElementById('ns-pagelinks').click();
+      return {
+        checkedRows,
+        other: shadow.getElementById('ns-otherlinks').value,
+        rows: [...shadow.querySelectorAll('.ns-link-input')].map((input) => input.value),
+      };
+    });
+    assert.equal(repeated.other, staged.other);
+    assert.equal(repeated.checkedRows.some((link) => link.includes('mypikpak.com')), false);
+    assert.equal(repeated.rows.includes('https://mypikpak.com/s/pikpak-id-with-dash'), true);
+
+    // 仅有磁力的正文也能自动暂存；正文之外的磁力不再识别。
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#netdisk-saver-host');
+    await focusPanelWithShortcut(page);
+    const magnetOnly = await page.evaluate(() => {
+      const host = document.querySelector('#netdisk-saver-host');
+      for (const child of [...document.body.children]) {
+        if (child !== host) child.remove();
+      }
+      const article = document.createElement('article');
+      article.textContent = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567';
+      document.body.append(article, 'magnet:?xt=urn:btih:2222222222222222222222222222222222222222');
+      const shadow = host.shadowRoot;
+      const checked = shadow.getElementById('ns-stage-local').checked;
+      shadow.getElementById('ns-stage-local').click();
+      return {
+        checked,
+        other: shadow.getElementById('ns-otherlinks').value,
+        status: shadow.getElementById('ns-status').textContent,
+      };
+    });
+    assert.equal(magnetOnly.checked, false, '刷新页面后选项应默认关闭');
+    assert.equal(magnetOnly.other, 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567');
+    assert.match(magnetOnly.status, /已暂存 1 条链接/, '仅有磁力时应报告暂存成功');
+
+    // 从下载按钮自动识别 PikPak，并为其他链接框中已有的同一分享补全提取码。
+    const pikpakOnly = await page.evaluate(() => {
+      const anchor = document.createElement('a');
+      anchor.href = 'https://mypikpak.com/s/fresh-pikpak?pwd=z9x8';
+      anchor.textContent = '点击下载';
+      document.querySelector('article').append(anchor);
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      shadow.getElementById('ns-otherlinks').value += '\nhttps://mypikpak.com/s/fresh-pikpak';
+      shadow.getElementById('ns-pagelinks').click();
+      return {
+        other: shadow.getElementById('ns-otherlinks').value,
+        rows: [...shadow.querySelectorAll('.ns-link-input')].map((input) => input.value).filter(Boolean),
+      };
+    });
+    assert.deepEqual(pikpakOnly.other.split('\n'), [
+      'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
+      'https://mypikpak.com/s/fresh-pikpak?pwd=z9x8',
+    ]);
+    assert.deepEqual(pikpakOnly.rows, []);
+
+    // 只替换测试浏览器后台的网络边界：任务查询断网时，真实面板不能显示已保存或全部失败。
+    await worker.evaluate(() => {
+      globalThis.fetch = async (input, options = {}) => {
+        const path = new URL(input).pathname; // 根据接口路径返回虚构转存响应。
+        const responses = {
+          '/share/verify': { errno: 0 },
+          '/share/list': { errno: 0, share_id: 11, uk: 22, list: [{ fs_id: 101, server_filename: '测试.zip' }] },
+          '/api/gettemplatevariable': { errno: 0, result: { bdstoken: 'test-token' } },
+          '/api/create': { errno: 0, path: new URLSearchParams(options.body).get('path'), isdir: 1 },
+          '/share/transfer': { errno: 0, task_id: 'ui-task-123' },
+        };
+        if (path === '/share/taskquery') throw new Error('测试网络中断');
+        if (!responses[path]) throw new Error(`未预期的测试请求：${path}`);
+        return new Response(JSON.stringify(responses[path]), { status: 200 });
+      };
+    });
+    await page.evaluate(() => {
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      const input = shadow.querySelector('.ns-link-input');
+      input.value = 'https://pan.baidu.com/s/1test-share?pwd=abcd';
+      input.dispatchEvent(new Event('input'));
+    });
+    await page.click('pierce/#ns-save');
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#netdisk-saver-host').shadowRoot.getElementById('ns-status').textContent;
+      return /转存完成|全部转存失败|结果待确认/.test(status);
+    });
+    const pendingSave = await page.evaluate(() => {
+      const shadow = document.querySelector('#netdisk-saver-host').shadowRoot;
+      return {
+        status: shadow.getElementById('ns-status').textContent,
+        rowStatus: shadow.querySelector('.ns-row-status').textContent,
+        succeeded: !!shadow.querySelector('.ns-row.ns-ok'),
+      };
+    });
+    assert.match(pendingSave.status, /结果待确认/);
+    assert.match(pendingSave.rowStatus, /ui-task-123/);
+    assert.doesNotMatch(pendingSave.rowStatus, /已保存|转存失败/);
+    assert.equal(pendingSave.succeeded, false);
   } finally {
     if (browser) await browser.close();
     await closeServer(server);

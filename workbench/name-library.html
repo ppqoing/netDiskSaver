@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>资源名库</title><link rel="stylesheet" href="../options/settings.css"><link rel="stylesheet" href="name-library.css"></head>
+<body><main>
+  <header><span class="kicker">快存命名</span><h1>资源名库</h1>
+    <p>扫描时，插件会从这里匹配标签页标题。修改名称库不会改动已有批次，也不会重命名网盘文件。</p></header>
+  <section aria-labelledby="edit-heading"><h2 id="edit-heading">新增资源名</h2>
+    <form id="name-form"><fieldset id="edit-fields" disabled>
+      <label for="name-value" id="value-label">资源名</label>
+      <div class="field"><input id="name-value" type="text" maxlength="200" autocomplete="off" required placeholder="例如：秋日摄影">
+        <button id="save-name" type="submit" class="primary">添加</button><button id="cancel-edit" type="button" hidden>取消改名</button></div>
+    </fieldset></form><p id="edit-status" role="status" aria-live="polite"></p>
+  </section>
+  <section aria-labelledby="list-heading"><h2 id="list-heading">已记住的名称</h2>
+    <label for="name-search">搜索资源名</label><input id="name-search" type="search" placeholder="输入名称关键词" autocomplete="off">
+    <p class="hint" id="library-count" role="status">正在读取名称库…</p>
+    <ul id="library-list" aria-label="资源名列表"></ul><p id="library-empty" hidden></p>
+    <button id="show-more" type="button" hidden>显示更多</button>
+    <p class="hint">删除仅移除库内条目。以后再用同一名称成功保存资源，插件仍会重新记住它。</p>
+  </section>
+</main><script type="module" src="name-library.js"></script></body></html>

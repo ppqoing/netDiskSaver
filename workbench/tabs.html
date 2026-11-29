@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>重复标签页</title><link rel="stylesheet" href="../options/settings.css"><link rel="stylesheet" href="tabs.css"></head>
+<body><main><header><span class="kicker">窗口整理</span><h1>重复标签页</h1><p>按完整网址找出同一窗口里重复打开的页面。扫描只读，不切换也不唤醒标签。</p></header>
+  <section aria-label="扫描范围"><label for="window">目标窗口</label><div class="controls"><select id="window"></select><button id="refresh" type="button">刷新窗口</button><button id="scan" class="primary" type="button" disabled>扫描同网址标签页</button></div>
+    <p class="hint">默认选择工作台所在窗口。工作区在独立窗口时，请选择对应窗口。参数或锚点不同算不同网址，仅标题相同不会被批量关闭。</p></section>
+  <section aria-label="扫描结果"><h2>扫描结果</h2><p id="summary" aria-live="polite">尚未扫描。</p>
+    <div class="controls"><label class="pick-all"><input type="checkbox" id="select-all" disabled> 全选可关闭副本</label><button id="close-selected" class="danger" type="button" disabled>关闭选中副本（0）</button></div>
+    <p class="hint">活动页、固定页不会关闭；每个网址至少保留一页。关闭前会再次核对，已跳转、移动或失去保留页的副本会跳过。</p>
+    <p id="result" role="status"></p><div id="groups"></div></section>
+</main><script type="module" src="tabs.js"></script></body></html>

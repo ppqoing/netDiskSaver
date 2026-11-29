@@ -2,3 +2,21 @@ dist/
 node_modules/
 .agents/
 pikpak-deduplicator/
+
+# 本机调试、发布备份和账号资料不进入源码仓库。
+.superpowers/
+*.har
+*.log
+*.bundle
+*.crx
+*.pem
+.env
+.env.*
+!.env.example
+网盘快存-*.json
+资源映射.txt
+第三方链接.txt
+
+# 浮窗验证会记录临时浏览器路径和窗口信息；保留原型源码，不发布运行产物。
+/docs/spikes/batch-pip/verification.json
+/docs/spikes/batch-pip/pip-preview.png

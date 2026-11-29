@@ -1,47 +1,65 @@
-<div class="ns-launcher" id="ns-launcher" title="网盘快存">快存</div>
-<div class="ns-panel" id="ns-panel" hidden>
-  <div class="ns-header">
-    <span class="ns-title">网盘快存</span>
-    <span class="ns-close" id="ns-close" title="关闭">×</span>
-  </div>
-  <div class="ns-body">
+<button id="ns-launcher" type="button" aria-label="展开网盘快存" aria-expanded="false" aria-controls="ns-panel" title="展开网盘快存（可上下拖动）">
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v5h8V5M8 19v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+</button>
+<section class="ns-panel" id="ns-panel" aria-label="网盘快存" hidden>
+  <header class="ns-header">
+    <strong class="ns-title" title="按住标题，上下拖动面板"><span aria-hidden="true">⠿</span> 网盘快存</strong>
+    <button class="ns-btn" id="ns-batch" type="button">批量处理当前窗口 ↗</button>
+    <button class="ns-btn" id="ns-collapse" type="button" title="收起面板（Esc）" aria-label="收起网盘快存">收起 ›</button>
+  </header>
+  <nav id="ns-views" aria-label="快存视图" hidden>
+    <button type="button" class="ns-btn" id="ns-view-review">本页扫描结果</button>
+    <button type="button" class="ns-btn" id="ns-view-quick">单页快存</button>
+  </nav>
+  <div id="ns-review" hidden></div>
+  <div class="ns-body" id="ns-quick">
+    <div class="ns-section-head"><strong>资源链接</strong><button class="ns-btn" id="ns-pagelinks" type="button">提取本页链接</button></div>
     <div class="ns-links" id="ns-links"></div>
     <div class="ns-btnrow">
       <button class="ns-btn" id="ns-addlink" type="button">＋ 添加链接</button>
-      <button class="ns-btn" id="ns-pagelinks" type="button" title="扫描当前页面中的网盘链接并自动填入">提取本页链接</button>
-    </div>
-    <div class="ns-field">
-      <label for="ns-otherlinks">其他链接（不解析，仅写入本地文件，每行一个）</label>
-      <textarea id="ns-otherlinks" rows="3" placeholder="其他类型资源链接，每行一个，原样保存"></textarea>
-    </div>
-    <div class="ns-field">
-      <label for="ns-date">日期目录</label>
-      <input id="ns-date" type="date">
+      <button class="ns-btn" id="ns-validate" type="button">校验链接</button>
     </div>
     <div class="ns-field">
       <label for="ns-name">资源名</label>
       <input id="ns-name" type="text" placeholder="不填则使用分享标题">
     </div>
     <div class="ns-field">
-      <label for="ns-respwd">资源密码（可选，仅记录到本地）</label>
-      <input id="ns-respwd" type="text" placeholder="如压缩包密码">
+      <label for="ns-date">日期目录</label>
+      <input id="ns-date" type="date">
     </div>
     <div class="ns-path" id="ns-pathpreview"></div>
-    <div class="ns-file">
-      <span class="ns-file-label">映射文件：<span id="ns-filename">未选择</span></span>
-      <button class="ns-btn" id="ns-pickfile" type="button">选择</button>
-      <button class="ns-btn" id="ns-newfile" type="button">新建</button>
-    </div>
-    <div class="ns-file">
-      <span class="ns-file-label">其他链接文件：<span id="ns-filename2">未选择</span></span>
-      <button class="ns-btn" id="ns-pickfile2" type="button">选择</button>
-      <button class="ns-btn" id="ns-newfile2" type="button">新建</button>
-    </div>
+    <details class="ns-details">
+      <summary>本地文件、其他链接与密码</summary>
+      <label class="ns-option" for="ns-stage-local">
+        <input id="ns-stage-local" type="checkbox">将本页 PikPak 和磁力链接暂存到下框
+      </label>
+      <div class="ns-field">
+        <label for="ns-otherlinks">本地暂存 · 每行一条</label>
+        <textarea id="ns-otherlinks" rows="3" placeholder="支持的链接也写映射；普通文本只写其他链接文件"></textarea>
+      </div>
+      <div class="ns-field">
+        <label for="ns-respwd">解压密码（仅本地记录）</label>
+        <input id="ns-respwd" type="text" placeholder="可选">
+      </div>
+      <div class="ns-file">
+        <span class="ns-file-label">映射文件：<span id="ns-filename">未选择</span></span>
+        <button class="ns-btn" id="ns-pickfile" type="button">选择</button>
+        <button class="ns-btn" id="ns-newfile" type="button">新建</button>
+      </div>
+      <div class="ns-file">
+        <span class="ns-file-label">第三方链接文件：<span id="ns-filename2">未选择</span></span>
+        <button class="ns-btn" id="ns-pickfile2" type="button">选择</button>
+        <button class="ns-btn" id="ns-newfile2" type="button">新建</button>
+      </div>
+      <button class="ns-btn" id="ns-file-settings" type="button">配置共用文件与读写权限 ↗</button>
+      <div class="ns-hint">优先使用工作台设置的共用文件。未配置的目标可在本页选择，仅对本网站有效。</div>
+    </details>
+    <div class="ns-purchase"><button class="ns-btn" id="ns-buyfill" type="button">购买并自动填充</button><span>可能扣除站内积分</span></div>
     <div class="ns-actions">
-      <button class="ns-btn" id="ns-validate" type="button">校验链接</button>
       <button class="ns-btn ns-btn-primary" id="ns-save" type="button">保存到网盘</button>
-      <button class="ns-btn" id="ns-localonly" type="button">仅写入本地</button>
+      <button class="ns-btn" id="ns-localonly" type="button">仅本地记录</button>
     </div>
-    <div class="ns-status" id="ns-status"></div>
+    <div class="ns-status" id="ns-status" role="status"></div>
+    <button class="ns-btn" id="ns-retryfiles" type="button" hidden>补写未成功的文件</button>
   </div>
-</div>
+</section>

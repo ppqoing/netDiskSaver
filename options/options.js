@@ -6,7 +6,7 @@
     shortcut: { key: 'q', ctrl: false, alt: true, shift: false, meta: false },
     rootPath: '/网盘快存',
   };
-  const PLATFORMS = ['baidu', 'quark', 'pikpak'];
+  const PLATFORMS = ['baidu', 'quark', 'pikpak', 'xunlei']; // 供账号设置逐一显示实际检测结果。
   const AUTH_HINTS = {
     missing_snapshot: '请打开官方网页并完成登录',
     ambiguous_snapshot: '检测到多个登录态，请退出其他账号或清理该站点数据后重新登录',
@@ -20,10 +20,12 @@
 
   const shortcutInput = document.getElementById('shortcut');
   const rootpathInput = document.getElementById('rootpath');
+  const domainsInput = document.getElementById('panel-domains'); // 域名逐行编辑，空表即全部隐藏。
   const saveBtn = document.getElementById('save');
   const saveStatus = document.getElementById('save-status');
 
   let shortcut = { ...DEFAULT_SETTINGS.shortcut };
+
 
   // ---------- 配置读写 ----------
 
@@ -33,13 +35,20 @@
     shortcut = settings.shortcut;
     shortcutInput.value = NSParser.formatCombo(shortcut);
     rootpathInput.value = settings.rootPath;
+    domainsInput.value = Array.isArray(settings.panelDomains) ? settings.panelDomains.join('\n') : '';
+    document.getElementById('quick-preferences').disabled = false; // 旧偏好全部回填后才能编辑，避免慢读取覆盖新输入。
   }
 
   async function save() {
-    const rootPath = rootpathInput.value.trim() || DEFAULT_SETTINGS.rootPath;
-    await chrome.storage.local.set({ settings: { shortcut, rootPath } });
+    let panelDomains; // 先完成域名校验，有错时不改动任何已保存的偏好。
+    try { panelDomains = NSPanelDomains.parse(domainsInput.value); }
+    catch (error) { domainsInput.setAttribute('aria-invalid', 'true'); domainsInput.focus(); throw error; }
+    const rootPath = rootpathInput.value.trim().replace(/\\/g, '/') || DEFAULT_SETTINGS.rootPath;
+    const previous = (await chrome.storage.local.get('settings')).settings || {}; // 原地升级不得清空其他已有配置。
+    await chrome.storage.local.set({ settings: { ...previous, shortcut, rootPath, panelDomains } });
+    domainsInput.value = panelDomains.join('\n');
+    domainsInput.removeAttribute('aria-invalid');
     saveStatus.textContent = '已保存';
-    setTimeout(() => (saveStatus.textContent = ''), 2000);
   }
 
   // ---------- 快捷键录制 ----------
@@ -57,7 +66,13 @@
     shortcutInput.value = NSParser.formatCombo(shortcut);
   });
 
-  saveBtn.addEventListener('click', save);
+  domainsInput.addEventListener('input', () => { domainsInput.removeAttribute('aria-invalid'); saveStatus.textContent = ''; });
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    saveStatus.textContent = '';
+    try { await save(); } catch (error) { saveStatus.textContent = error.message; }
+    finally { saveBtn.disabled = false; }
+  });
 
   // ---------- 账号登录 ----------
 
@@ -68,7 +83,7 @@
       el.className = 'status ok';
     } else {
       const detail = AUTH_HINTS[info.reason] || info.message || '';
-      el.textContent = `未登录${detail ? `（${detail}）` : ''}`;
+      el.textContent = `${info.reason==='unconfirmed'?'未能确认':'未登录'}${detail ? `（${detail}）` : ''}`;
       el.className = 'status err';
     }
   }
@@ -103,7 +118,11 @@
       try {
         const r = await chrome.runtime.sendMessage({ type: 'clearAuth', platform: btn.dataset.platform });
         if (!r || !r.ok) throw new Error((r && r.message) || '清除失败');
-        renderLogin(btn.dataset.platform, { ok: false, reason: 'missing_snapshot' });
+        // 清除的是扩展记录，不能据此判断 PikPak 官网页面的登录状态，也不自动重建缓存。
+        const status=btn.dataset.platform==='pikpak'
+          ? {ok:false,reason:'unconfirmed',message:'已清除扩展缓存，不会退出官网。可点击「刷新登录状态」重新检查'}
+          : {ok:false,reason:'missing_snapshot'};
+        renderLogin(btn.dataset.platform,status);
       } catch (e) {
         renderLogin(btn.dataset.platform, { ok: false, message: e.message });
       } finally {
@@ -127,6 +146,6 @@
     }
   });
 
-  load();
-  checkLogin();
+  window.addEventListener('resource-config-imported',()=>load().catch(error=>{saveStatus.textContent=error.message;}));
+  load().catch(error => { saveStatus.textContent = error.message; }); // 登录检测只由用户点击触发。
 })();

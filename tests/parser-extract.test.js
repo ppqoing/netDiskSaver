@@ -2,7 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 await import('../lib/parser.js');
-const { extractLinks, extractResPwd, parseLink, unwrapLink } = globalThis.NSParser;
+const { extractLinks, extractMagnetLinks, extractResPwd, parseLink, unwrapLink } = globalThis.NSParser;
+
+test('extractMagnetLinks: 保留参数、去重并截断尾部隐藏字符', () => {
+  // 磁力夹具覆盖正文重复、跟踪器参数和论坛尾部不可见字符。
+  const link = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=example.zip&tr=https%3A%2F%2Ftracker.example%2Fannounce';
+  assert.deepEqual(extractMagnetLinks(`【${link}】\n${link}\u200b干扰文字`), [link]);
+});
+
+test('extractMagnetLinks: 支持 Base32、BTMH 以及参数在 xt 前面的链接', () => {
+  // 合法的磁力标识分别为 Base32 BTIH 和 SHA-256 BTMH。
+  const base32 = 'magnet:?dn=example&xt=urn:btih:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const btmh = 'magnet:?xt=urn:btmh:12200123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  assert.deepEqual(extractMagnetLinks(`${base32}\n${btmh}`), [base32, btmh]);
+});
+
+test('extractMagnetLinks: 忽略不完整磁力和普通文本', () => {
+  assert.deepEqual(extractMagnetLinks('magnet:?xt=urn:btih:broken magnet:?dn=no-hash'), []);
+  assert.deepEqual(extractMagnetLinks(null), []);
+});
 
 test('unwrapLink: 直接网盘链接', () => {
   const p = unwrapLink('https://pan.quark.cn/s/71e3aabbccdd');
