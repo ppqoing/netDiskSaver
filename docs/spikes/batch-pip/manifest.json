@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "网盘快存悬浮窗验证（非发布版）",
+  "version": "0.0.1",
+  "permissions": ["storage", "tabs"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_title": "打开悬浮验证" }
+}

@@ -1,0 +1,32 @@
+:root { font-family: "Microsoft YaHei", sans-serif; color: #233046; background: #f5f7fb; font-size: 13px; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; }
+main { max-width: 1100px; margin: auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+h1 { margin: 7px 0 14px; font-size: 23px; }
+.eyebrow { color: #60718b; font-size: 12px; }
+button, input, select { font: inherit; }
+button { padding: 7px 10px; background: white; border: 1px solid #cbd5e1; border-radius: 7px; cursor: pointer; color: #334155; }
+button:hover { background: #edf3ff; }
+.primary { background: #265fda; color: white; border-color: #265fda; }
+#status { color: #64748b; margin-bottom: 18px; }
+#workspace { background: white; border: 1px solid #dce3ef; border-radius: 12px; overflow: hidden; }
+.notice { background: #fff5d9; color: #865d0b; padding: 10px 14px; font-size: 12px; }
+.summary { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 18px 14px; border-bottom: 1px solid #e8edf5; }
+.summary strong { color: #235dc6; }
+.summary span { color: #64748b; }
+.table-wrap { overflow: auto; }
+table { width: 100%; min-width: 690px; border-collapse: collapse; }
+th { text-align: left; padding: 11px 12px; color: #69778d; font-size: 12px; background: #f8faff; font-weight: normal; }
+td { padding: 14px 12px; border-top: 1px solid #e8edf5; vertical-align: top; }
+input, select { border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 7px; width: 100%; }
+input:focus, select:focus { outline: 2px solid #b7cffe; }
+.name { min-width: 170px; }
+.passwords { width: 142px; }
+.passwords input + input { margin-top: 7px; }
+.mode { min-width: 114px; }
+.muted { display: block; margin-top: 7px; color: #8491a4; font-size: 11px; }
+.links { display: flex; flex-wrap: wrap; gap: 5px; width: 130px; }
+.links button { font-size: 12px; padding: 5px 7px; }
+footer { display: flex; justify-content: space-between; gap: 10px; padding: 13px 14px; color: #64748b; font-size: 11px; background: #f8faff; }
+@media (display-mode: picture-in-picture) { body { padding: 10px; } }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>网盘快存 · 悬浮验证</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="host">
+    <header>
+      <div><span class="eyebrow">网盘快存 / 技术原型</span><h1>批量资源控制台</h1></div>
+      <button id="open-pip" class="primary">打开置顶悬浮窗</button>
+    </header>
+    <p id="status" role="status">仅验证窗口与编辑交互，不会购买、转存或下载文件。</p>
+    <section id="workspace">
+      <div class="notice">演示数据 · 未连接真实网盘</div>
+      <div class="summary"><strong>3 条资源</strong><span>已知大小 1.5 GB · 1 条大小未知</span><span>切换标签不丢编辑内容</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>资源名称</th><th>提取码 / 解压密码</th><th>处理方式</th><th>大小</th><th>快捷跳转</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <footer><span id="saved" role="status">准备中…</span><span>当前只验证，不执行真实任务</span></footer>
+    </section>
+  </main>
+  <script src="manager.js"></script>
+</body>
+</html>
