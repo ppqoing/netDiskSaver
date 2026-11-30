@@ -1,0 +1,7 @@
+/* 校准编辑器嵌在右侧面板窄栏；不用工作台的全页网格和外边距。 */
+:root{background:#fff;font-size:13px}body{padding:10px;overflow-wrap:anywhere}
+header{justify-content:flex-start;gap:7px}h1{font-size:16px;margin:0}header>span{color:#126956;background:#e4f4eb;padding:2px 6px;border-radius:4px}
+#context,#notice{margin:5px 0;line-height:1.5}#notice{color:#87501c}#notice:empty{display:none}
+.resource-group{border:0;padding:0;margin:10px 0}.group-heading .group-title{font-size:13px}.group-fields,.add-link-form{padding:8px}
+.group-heading,.edit-grid,.link-fields,.row-actions,.link-address{gap:6px}.group-actions{margin:6px 0}.resource-group .resource-card{padding:10px 0}
+button,input,select{padding:5px 7px}.badge{font-size:11px}

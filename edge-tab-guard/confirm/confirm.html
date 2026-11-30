@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>重复标签页提醒</title>
+  <link rel="stylesheet" href="confirm.css">
+  <script type="module" src="confirm.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="tab-icon" aria-hidden="true"></span>
+      <span class="app-name">重复标签页提醒</span>
+    </header>
+    <h1>这个页面已经打开过</h1>
+    <p class="intro">检测到重复页面，要关闭刚打开的标签页吗？</p>
+    <span id="reason" class="badge">正在核对页面…</span>
+    <section class="page-card existing" aria-labelledby="existing-label">
+      <h2 id="existing-label">已有标签页</h2>
+      <p id="old-title" class="page-title">正在读取…</p>
+      <p id="old-url" class="page-url"></p>
+    </section>
+    <section class="page-card" aria-labelledby="new-label">
+      <h2 id="new-label">新打开的标签页</h2>
+      <p id="new-title" class="page-title">正在读取…</p>
+      <p id="new-url" class="page-url"></p>
+    </section>
+    <p id="status" role="status">选择保留或直接关闭此提示，本标签页不会再次提醒。</p>
+    <footer>
+      <button id="keep" type="button" disabled>保留新标签页</button>
+      <button id="close" type="button" class="primary" disabled>关闭新标签页</button>
+    </footer>
+  </main>
+</body>
+</html>

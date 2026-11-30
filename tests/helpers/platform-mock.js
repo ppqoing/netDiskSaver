@@ -68,6 +68,7 @@ export function installPlatformMock(platform, auth, responses = []) {
     return {
       ok: status >= 200 && status < 300,
       status,
+      async text() { return JSON.stringify(body || {}); }, // 目录核对会严格解析原始正文；与同一模拟响应的 json 保持一致。
       async json() {
         return structuredClone(body || {});
       },

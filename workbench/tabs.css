@@ -1,0 +1,9 @@
+.controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:8px 0; }
+select { max-width:100%; padding:8px; border:1px solid #c6d5ca; border-radius:7px; font:inherit; background:white; color:inherit; }
+.pick-all,.copy { display:flex; align-items:center; gap:8px; font-weight:normal; margin:0; }
+input[type=checkbox] { width:auto; accent-color:#087d68; }
+.group { border-top:1px solid #d7e0d6; padding:14px 0; content-visibility:auto; contain-intrinsic-size:auto 130px; }
+.group h3 { margin:0 0 6px; font-size:14px; overflow-wrap:anywhere; }
+.copy { padding:4px 0; overflow-wrap:anywhere; }
+.badge { color:#496758; font-size:12px; }
+#result { font-weight:600; } button:disabled { cursor:default; opacity:.55; }

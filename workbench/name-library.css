@@ -1,0 +1,10 @@
+#edit-fields { border:0; min-width:0; margin:0; padding:0; }
+#name-form .field { flex-wrap:wrap; }
+#name-value, #name-search { max-width:100%; width:min(100%, 32rem); }
+#edit-status:empty, [hidden] { display:none !important; }
+#edit-status { margin:10px 0 0; overflow-wrap:anywhere; }
+#library-list { padding:0; margin:0; list-style:none; }
+#library-list li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:9px 0; border-top:1px solid #e3eae2; }
+.entry-name { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
+#library-list button { padding:4px 10px; }
+#show-more { margin-top:12px; }

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网盘快存 · 综合工作台</title><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="../workbench/shell.css"></head>
+<body class="studio">
+  <a class="skip-nav" href="#main-area">跳至工作区</a>
+  <aside class="rail" aria-label="主导航">
+    <div class="identity"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#087d68"/><path d="M9 16h11l3 4h12v12H9z" fill="#e5f4d5"/><path d="M12 11h10l3 4h8v3H22l-3-4h-7z" fill="#a1d9ad"/></svg><div><strong>网盘快存</strong><span>资源管理工具</span></div></div>
+    <p class="rail-label">工作区</p>
+    <nav class="work-tabs" aria-label="切换工作区">
+      <button id="tab-batch" data-view="batch" aria-controls="batch-view" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>链接与批次</button>
+      <button id="tab-dedup" data-view="dedup" aria-controls="dedup-view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="10" height="12" rx="2"/><path d="M14 8h4a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1h-8a2 2 0 0 1-2-2"/></svg>PikPak 去重</button>
+      <button id="tab-tabs" data-view="tabs" aria-controls="tabs-view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="15" height="12" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9M4 8h13"/></svg>重复标签页</button>
+      <button id="tab-names" data-view="names" aria-controls="names-view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m-2 13h15M8 8h7m-7 4h5"/></svg>资源名库</button>
+      <button id="tab-settings" data-view="settings" aria-controls="settings-view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>账号与设置</button>
+    </nav>
+    <div class="rail-foot"><span class="rail-dot" aria-hidden="true"></span> 网盘快存 <span id="build-version"></span></div>
+  </aside>
+  <div class="workspace" id="main-area" tabindex="-1">
+    <div class="topbar"><span>综合工作台 <i>/</i> <b id="area-title">链接与批次</b></span><span class="local-badge">本机工作区</span></div>
+    <div id="batch-view" aria-labelledby="tab-batch">
+      <div id="host-note" hidden>批次正在置顶浮窗中显示。可继续使用左侧其他工作区；关闭浮窗后批次会回到这里。</div>
+      <main id="console">
+        <header class="page-title"><div><span class="eyebrow">链接管理</span><h1>链接与批次</h1><p class="intro">先选来源窗口，再检查同一网页的链接、大小和保存目录。</p></div><button id="open-pip" class="quiet">打开置顶浮窗</button></header>
+        <p id="pip-note" class="muted compact-note">浮窗可跨标签编辑；请保留宿主工作台。</p>
+        <details id="log-panel" open><summary>运行日志 / 错误定位</summary><div class="log-tools"><label>级别 <select id="log-level"><option value="all">全部</option><option value="error">仅错误</option><option value="warn">仅警告</option></select></label><button id="copy-logs">复制可见日志</button><span id="log-count" class="muted">每批最多 1000 条</span></div><pre id="activity-log" role="log" aria-label="批次运行日志">暂无日志。</pre></details>
+        <section class="scope-card"><div class="section-head"><h2>批次来源</h2><span>范围由你指定</span></div>
+          <div class="source-controls"><label>目标窗口 <select id="window-select"></select></label><button id="refresh-windows">刷新窗口</button><button id="create-batch" class="primary" disabled>建立新批次</button></div>
+          <div class="history-controls"><label>历史批次 <select id="history"><option value="">选择历史批次</option></select></label><button id="load-history">打开</button><button id="delete-history" class="danger">删除所选批次</button></div>
+          <div id="scope" class="scope">尚未选择批次。新建只记录当前窗口的标签，不会自动购买或转存。</div>
+        </section>
+        <section id="summary" class="summary" aria-label="批次统计" aria-live="polite"></section>
+        <section id="batch-progress" class="batch-progress" aria-label="当前任务进度" hidden>
+          <div><strong id="progress-count"></strong><span id="progress-activity"></span></div>
+          <progress id="progress-bar" aria-labelledby="progress-count" max="1" value="0"></progress>
+        </section>
+        <section class="run-card"><div class="section-head"><h2>批次操作</h2><span>先检查，再保存</span></div>
+          <nav class="actions" aria-label="主要操作"><button id="scan" disabled>仅扫描</button><button id="validate" disabled>一键校验链接可用性</button><button id="verify-saved" disabled>一键校验网盘保存结果</button><button id="start" class="primary" disabled>开始自动处理</button><button id="process-local" aria-describedby="local-files-hint" disabled>批量处理本地链接</button><button id="purchase" class="purchase" disabled>一键购买资源</button></nav>
+          <p id="local-files-hint" class="muted">当前批次已提取的所有链接都写入资源映射，包括未转存、失败、待确认和跳过的链接，不受列表筛选影响。本地记录另写第三方文件。只清理两份文件都写好的纯本地组，不关闭标签、不动网盘。</p>
+          <p id="local-files-result" role="status" hidden></p>
+          <p class="muted">链接校验查看分享是否可用；网盘保存核验检查目标目录中的实际文件，不购买、不重复保存。购买需另行确认。</p>
+          <div class="task-tools"><button id="pause" disabled>暂停</button><button id="resume" disabled>继续 / 查询待确认</button><button id="retry" disabled>仅重试安全失败项</button><button id="stop" disabled>停止后续任务</button></div>
+        </section>
+        <section class="setup"><div class="section-head"><h2>保存规则</h2><span class="muted autosave-state" data-autosave-key="settings">修改后自动保存</span></div>
+          <div class="rules-line"><label>目录前缀（在设置中修改） <input id="root-path" readonly value="/网盘快存"></label><label>加载并发 <select id="concurrency"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>资源间隔 <input id="delay-seconds" type="number" min="0" max="300" step="1" value="5"> 秒</label></div>
+          <div class="rules-line"><label><input type="checkbox" id="pikpak-local"> PikPak 默认仅本地记录</label><label title="取消后，未单独设置的迅雷分享默认保存到云盘"><input type="checkbox" id="xunlei-local" checked> 迅雷默认仅本地记录</label><label title="只恢复原先已移出内存的标签，不批量休眠已打开的页面"><input type="checkbox" id="restore-discarded" checked> 扫描后恢复休眠标签</label></div>
+          <div class="task-tools"><button id="append-tabs" disabled>追加新标签</button><button id="rebind" disabled>重绑所选窗口</button><button id="delete-batch" class="danger" disabled>删除当前批次</button></div>
+        </section>
+        <p id="message" role="status"></p>
+        <section class="list-heading"><div><span class="eyebrow">审核清单</span><h2>网页与资源</h2></div><div class="filters"><button id="show-attention">需处理</button><button id="show-failed">失败项</button><label>筛选 <select id="filter"><option value="all">全部资源</option><option value="cloud">云端</option><option value="local">本地</option><option value="failed">失败</option><option value="attention">需操作</option><option value="missing_code">缺提取码</option><option value="pending">待处理</option></select></label><label>网盘类型 <select id="platform-filter"><option value="all">全部类型</option><option value="baidu">百度</option><option value="quark">夸克</option><option value="xunlei">迅雷</option><option value="pikpak">PikPak</option><option value="magnet">磁力</option><option value="other">其他</option></select></label><span id="pagination">0 条</span></div></section>
+        <section id="resources"><p class="empty-resource">还没有资源。建立批次后，点击“仅扫描”检查链接。</p></section>
+        <details><summary>本地文件与导出</summary><p>本地只记录链接与密码，不下载资源；下方按钮选择并授权后可自动追加或逐条补写。也可在“账号与设置”分开选择文件和申请读写权限，两处共用同一配置；拒绝授权时保留原选择。</p>
+          <button id="pick-mapping">选择资源映射文件</button><button id="new-mapping">新建资源映射</button><button id="pick-other">选择第三方链接文件</button><button id="new-other">新建第三方链接</button><label><input id="auto-file" type="checkbox"> 自动追加已完成记录</label>
+          <button id="export-json" disabled>导出完整结果 JSON</button><button id="export-text" disabled>导出记录文本</button>
+          <p id="file-note" class="muted">「批量处理本地链接」把全批次链接写入资源映射；「自动追加」仍只处理已完成记录。本地记录额外写入第三方文件。只追加不覆盖，写入文件不代表转存成功。</p>
+        </details>
+        <details open><summary>页面进度 / 购买结果与需刷新</summary><div id="pages"></div></details>
+      </main>
+    </div>
+    <section id="dedup-view" class="embedded-view" aria-labelledby="tab-dedup" hidden><iframe id="dedup-frame" title="PikPak 云端去重" data-src="../dedup/dashboard/index.html"></iframe></section>
+    <section id="tabs-view" class="embedded-view" aria-labelledby="tab-tabs" hidden><iframe id="tabs-frame" title="重复标签页" data-src="../workbench/tabs.html"></iframe></section>
+    <section id="names-view" class="embedded-view" aria-labelledby="tab-names" hidden><iframe id="names-frame" title="资源名库" data-src="../workbench/name-library.html"></iframe></section>
+    <section id="settings-view" class="embedded-view" aria-labelledby="tab-settings" hidden><iframe id="settings-frame" title="账号与设置" data-src="../options/settings.html"></iframe></section>
+  </div>
+  <script type="module" src="manager.js"></script>
+</body></html>

@@ -38,7 +38,7 @@
             diagnostics: selected.diagnostics || {},
           },
         });
-        if (r && r.ok) lastIssue = issueSig;
+        if (r && r.ok) { lastIssue = issueSig; lastSent = ''; } // 已通知失效；即使恢复到同一账号和凭据也必须重新同步。
       } catch {
         /* 后台未就绪，下轮再试 */
       }

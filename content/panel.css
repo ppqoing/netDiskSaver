@@ -9,51 +9,51 @@
   display: none !important;
 }
 
-.ns-launcher {
-  position: fixed;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  writing-mode: vertical-rl;
-  padding: 14px 6px;
-  background: #2563eb;
-  color: #fff;
-  font-size: 13px;
-  letter-spacing: 2px;
-  border-radius: 6px 0 0 6px;
+/* 小图标仅占自身命中区域，不使用全屏透明遮罩。 */
+#ns-launcher {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #087d68;
+  background: #e9f3e9;
+  border: 1px solid #cfdbd1;
+  border-radius: 12px 0 0 12px;
+  box-shadow: 0 3px 14px #16382f24;
   cursor: pointer;
-  user-select: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  touch-action: none;
 }
-
-.ns-launcher:hover {
-  background: #1d4ed8;
-}
+#ns-launcher:focus-visible { outline: 2px solid #087d68; outline-offset: -3px; }
+#ns-launcher.ns-dragging { cursor: grabbing; }
 
 .ns-panel {
-  position: fixed;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 360px;
-  max-height: 78vh;
+  width: min(338px, calc(100vw - 12px));
+  max-height: calc(100vh - 20px);
   display: flex;
   flex-direction: column;
   background: #fff;
-  border: 1px solid #d7dce3;
+  border: 1px solid #cfdbd1;
   border-right: none;
-  border-radius: 10px 0 0 10px;
-  box-shadow: -4px 4px 18px rgba(0, 0, 0, 0.18);
-  color: #1f2937;
+  border-radius: 14px 0 0 14px;
+  box-shadow: 0 8px 30px #16382f24;
+  color: #17382e;
   font-size: 13px;
 }
 
 .ns-header {
   display: flex;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
+  padding: 10px 8px;
+  gap: 6px;
   border-bottom: 1px solid #eef0f3;
+  background: #e9f3e9;
+  border-radius: 14px 0 0 0;
 }
 
 .ns-title {
@@ -61,21 +61,26 @@
   font-size: 14px;
 }
 
-.ns-close {
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-  color: #6b7280;
-  padding: 2px 6px;
-}
+.ns-header.ns-dragging { cursor: grabbing; }
+.ns-title span { color: #638374; }
 
-.ns-close:hover {
-  color: #111;
-}
+/* 只有打开已扫描页时才挂载独立校准视图，原快存草稿留在原处。 */
+#ns-views{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid #e5eaf1}
+#ns-views [aria-pressed=true]{background:#e4f4eb;border-color:#71aa96;color:#126956}
+#ns-review{display:flex;min-height:0}
+#ns-review-frame{width:100%;height:min(590px,65vh);min-height:0;border:0;border-radius:0 0 12px 0}
+
+.ns-section-head, .ns-purchase { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ns-purchase { margin-top: 10px; justify-content: flex-start; color: #825020; font-size: 11px; }
+.ns-details { padding: 8px 0; border-block: 1px solid #e5eaf1; }
+.ns-details summary { cursor: pointer; color: #456557; }
+.ns-status:empty { display: none; }
+.ns-btn:focus-visible, summary:focus-visible { outline: 2px solid #087d68; outline-offset: 1px; }
 
 .ns-body {
   padding: 10px 14px 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .ns-row {
@@ -111,7 +116,7 @@
 
 .ns-link-input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: #087d68;
 }
 
 .ns-pwd-input {
@@ -125,7 +130,7 @@
 
 .ns-pwd-input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: #087d68;
 }
 
 .ns-row-del {
@@ -164,6 +169,25 @@
   margin: 8px 0;
 }
 
+/* 暂存开关使用原生复选框，避免继承普通输入框的整行宽度。 */
+.ns-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.ns-option input {
+  margin: 0;
+}
+
+.ns-hint {
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
 .ns-field label {
   display: block;
   margin-bottom: 3px;
@@ -181,7 +205,7 @@
 
 .ns-field input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: #087d68;
 }
 
 .ns-field textarea {
@@ -195,7 +219,7 @@
 
 .ns-field textarea:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: #087d68;
 }
 
 .ns-path {
@@ -261,13 +285,13 @@
 }
 
 .ns-btn-primary {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #087d68;
+  border-color: #087d68;
   color: #fff;
 }
 
 .ns-btn-primary:hover {
-  background: #1d4ed8;
+  background: #086753;
 }
 
 .ns-actions .ns-btn {

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>账号与设置</title><link rel="stylesheet" href="settings.css"></head>
+<body><main>
+  <header><span class="kicker">工作台配置</span><h1>账号与设置</h1><p>管理官方网页登录状态、网页快捷键和默认保存位置。</p></header>
+  <section><div class="section-title"><h2>网盘账号</h2><button id="check-login" type="button">刷新登录状态</button></div>
+    <p class="hint">登录在网盘官网完成，工作台不接收密码。PikPak 转存使用官网默认位置，不创建组目录或搬动文件；到组内点「网盘位置」可定位已核实的副本。</p>
+    <div class="account"><span class="mark baidu">百</span><div><strong>百度网盘</strong><span class="status" id="baidu-status">尚未检测</span></div><button type="button" class="login-btn" data-platform="baidu">打开官网</button></div>
+    <div class="account"><span class="mark quark">夸</span><div><strong>夸克网盘</strong><span class="status" id="quark-status">尚未检测</span></div><button type="button" class="login-btn" data-platform="quark">打开官网</button></div>
+    <div class="account"><span class="mark">迅</span><div><strong>迅雷云盘</strong><span class="status" id="xunlei-status">尚未检测</span></div><button type="button" class="login-btn" data-platform="xunlei">打开官网</button></div>
+    <div class="account"><span class="mark pikpak">P</span><div><strong>PikPak</strong><span class="status" id="pikpak-status">尚未检测</span></div><div class="account-actions"><button type="button" class="login-btn" data-platform="pikpak">打开官网云盘</button><button type="button" class="clear-auth-btn danger" data-platform="pikpak" title="仅清除扩展缓存，不会退出 PikPak 官网">清除扩展登录缓存</button></div></div>
+  </section>
+  <section><h2 id="preferences-heading">快存偏好</h2><fieldset id="quick-preferences" aria-labelledby="preferences-heading" disabled>
+    <label for="panel-domains">快存面板生效域名</label><textarea id="panel-domains" rows="4" spellcheck="false" placeholder="example.com&#10;*.example.com" aria-describedby="domain-hint"></textarea>
+    <p class="hint" id="domain-hint">每行一个域名，留空则所有网页都隐藏。example.com 只匹配该域名；*.example.com 只匹配其子域名。保存后已打开的网页同步生效，不影响工作台批量处理。</p>
+    <label for="shortcut">聚焦快存面板</label><div class="field"><input id="shortcut" readonly placeholder="在这里按下组合键"><button id="reset-shortcut" type="button">恢复默认</button></div><p class="hint">仅在生效域名上可用。点击右侧图标或按快捷键展开，Esc 收起，图标和标题都能上下拖动。</p>
+    <label for="rootpath">保存目录前缀</label><input id="rootpath" type="text" placeholder="/网盘快存"><p class="hint">保存位置为「前缀 / 本机当前日期 / 共用资源名」。同日同名共用目录；已提交的资源不改路径。</p>
+    <button id="save" class="primary" type="button">保存设置</button><span id="save-status" role="status"></span></fieldset>
+  </section>
+  <section><h2>资源名库与配置备份</h2><p>成功保存的资源名会记入本机配置。扫描时优先匹配标签页标题；有歧义或已手动命名时不覆盖。</p>
+    <p id="name-count" role="status"></p><div class="file-actions"><a id="open-name-library" class="library-link" href="../workbench/name-library.html">编辑资源名库</a>
+    <button id="config-export" type="button">导出配置 JSON</button><button id="config-import" type="button">导入配置 JSON</button></div><input id="config-file" type="file" accept=".json,application/json" hidden><p class="hint">导入合并名称，应用文件中的快存偏好；不包含登录信息、提取码或文件授权。</p><p id="config-result" role="status"></p></section>
+  <section><h2>重复标签页提醒</h2>
+    <label><input id="tab-guard-enabled" type="checkbox" disabled> 新打开重复标签页时提醒我</label>
+    <p class="hint">默认开启。新标签与已有标签的完整网址（含参数与锚点）完全相同时，询问是否保留。此设置会记住，不受快存面板域名限制。</p>
+    <label><input id="tab-guard-silent" type="checkbox" aria-describedby="tab-guard-silent-hint" disabled> 静默关闭重复标签页（仅本次浏览器）</label>
+    <p id="tab-guard-silent-hint" class="hint">只自动关闭开启后新开的同网址副本，参数和锚点也必须相同。同标题不同网址既不提醒也不关闭；不会自动关闭固定页或窗口最后一页。重新打开浏览器后，静默模式默认关闭。</p>
+    <p class="hint">要清理已经打开的标签，请用左侧「重复标签页」。已安装独立提醒插件时，请只开启一个。</p>
+    <p id="tab-guard-status" class="hint" role="status"></p>
+  </section>
+  <section><h2>本地记录文件</h2><p>已保存的资源写入映射文件；指定“本地记录”的资源额外写入第三方链接文件，均只追加。</p><p class="hint">网页快存与批次共用下列文件。文件只需选择一次。重新打开时自动检查并复用已授权的文件；若系统询问且提供「每次访问都允许」，选择它可跨会话使用。浏览器收回权限后，只需为对应文件重新授权。选择和授权不会写入记录。文件内可能含明文提取码，请勿直接分享。</p>
+    <div class="record-file"><h3>资源映射</h3><p id="mapping-file-state" role="status">正在查询…</p><div class="file-actions"><button id="select-mapping-file" type="button">选择已有文件</button><button id="authorize-mapping-file" type="button" disabled>申请读写权限</button></div><p id="mapping-file-message" class="hint" role="status"></p></div>
+    <div class="record-file"><h3>第三方链接</h3><p id="other-file-state" role="status">正在查询…</p><div class="file-actions"><button id="select-other-file" type="button">选择已有文件</button><button id="authorize-other-file" type="button" disabled>申请读写权限</button></div><p id="other-file-message" class="hint" role="status"></p></div>
+    <button id="open-mapping" type="button">选择文本文件查看</button><pre id="mapping-content" aria-live="polite"></pre>
+  </section>
+</main><script src="../lib/parser.js"></script><script src="../lib/panel-domains.js"></script><script src="options.js"></script><script type="module" src="record-files.js"></script><script type="module" src="resource-config.js"></script><script type="module" src="tab-guard.js"></script></body></html>

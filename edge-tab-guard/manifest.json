@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "102",
+  "name": "重复标签页提醒",
+  "version": "1.1.1",
+  "description": "打开新标签页时按网址或标题检查已有页面，重复时由你选择保留或关闭。",
+  "permissions": ["tabs", "storage", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "重复标签页提醒已启用",
+    "default_popup": "about.html"
+  },
+  "incognito": "split"
+}
